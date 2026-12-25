@@ -1,0 +1,161 @@
+{
+  "name": "Starter: Cal.com Booking Webhook Notifier (5 Nodes)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "masar-calcom-booking",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "22222222-2222-4222-8222-222222222201",
+      "name": "Cal.com Booking Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "masar-starter-calcom-booking"
+    },
+    {
+      "parameters": {
+        "jsCode": "const root = $input.first().json.body ?? $input.first().json;\nconst payload = root.payload ?? root;\nconst attendee = Array.isArray(payload.attendees) ? (payload.attendees[0] ?? {}) : {};\nconst responses = payload.responses ?? {};\nconst guestName = String(attendee.name ?? responses.name?.value ?? payload.name ?? '').trim();\nconst guestEmail = String(attendee.email ?? responses.email?.value ?? payload.email ?? '').trim().toLowerCase();\nconst guestTimeZone = String(attendee.timeZone ?? payload.attendeeTimeZone ?? '').trim();\nconst startTime = String(payload.startTime ?? payload.start ?? '').trim();\nconst endTime = String(payload.endTime ?? payload.end ?? '').trim();\nconst title = String(payload.title ?? payload.eventTitle ?? 'Booking').trim();\nconst location = String(payload.location ?? payload.videoCallUrl ?? '').trim();\nconst triggerEvent = String(root.triggerEvent ?? payload.triggerEvent ?? 'BOOKING_CREATED').trim();\nconst bookingUid = String(payload.uid ?? payload.bookingId ?? payload.id ?? '').trim();\nconst emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(guestEmail);\nconst slotValid = Boolean(startTime);\nreturn [{ json: {\n  valid: emailValid && slotValid,\n  triggerEvent,\n  bookingUid,\n  title,\n  guest: { name: guestName || 'Guest', email: guestEmail, timeZone: guestTimeZone || 'unspecified' },\n  slot: { startTime, endTime: endTime || 'unspecified', location: location || 'unspecified' },\n  error: emailValid && slotValid ? null : 'Missing guest email or slot start time'\n} }];"
+      },
+      "id": "22222222-2222-4222-8222-222222222202",
+      "name": "Normalize Guest & Slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst lines = [\n  `Cal.com event: ${data.triggerEvent}`,\n  `Booking: ${data.title}`,\n  `Guest: ${data.guest.name} <${data.guest.email || 'no-email'}>`,\n  `Guest timezone: ${data.guest.timeZone}`,\n  `Start: ${data.slot.startTime || 'missing'}`,\n  `End: ${data.slot.endTime}`,\n  `Location: ${data.slot.location}`,\n  `Booking UID: ${data.bookingUid || 'n/a'}`,\n  `Valid: ${data.valid ? 'yes' : 'no'}`\n];\nif (data.error) lines.push(`Issue: ${data.error}`);\nreturn [{ json: {\n  ...data,\n  summary: lines.join('\\n'),\n  alert: {\n    source: 'cal.com',\n    event: data.triggerEvent,\n    valid: data.valid,\n    bookingUid: data.bookingUid,\n    title: data.title,\n    guest: data.guest,\n    slot: data.slot,\n    summary: lines.join('\\n'),\n    notified_at: new Date().toISOString()\n  }\n} }];"
+      },
+      "id": "22222222-2222-4222-8222-222222222203",
+      "name": "Format Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BOOKING_ALERT_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.alert) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "22222222-2222-4222-8222-222222222204",
+      "name": "Send Confirmation/Alert Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: $('Format Summary').first().json.valid, received: true, triggerEvent: $('Format Summary').first().json.triggerEvent, bookingUid: $('Format Summary').first().json.bookingUid, guest: $('Format Summary').first().json.guest, slot: $('Format Summary').first().json.slot, summary: $('Format Summary').first().json.summary, alert_forwarded: !$json.error } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "22222222-2222-4222-8222-222222222205",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Cal.com Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Guest & Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Guest & Slot": {
+      "main": [
+        [
+          {
+            "node": "Format Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation/Alert Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation/Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "cal-com"
+    },
+    {
+      "name": "booking"
+    },
+    {
+      "name": "webhook"
+    }
+  ]
+}

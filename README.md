@@ -1,16 +1,17 @@
 # n8n AI Automation Templates
 
-Free, production-minded **n8n** AI workflow templates for **lead qualification, appointment booking, CRM sync, and support triage** (OpenAI + HubSpot + Cal.com). Zero hardcoded secrets — every template uses clean `$env` variables so you can import and run in minutes.
+Free, production-minded **n8n** workflow templates for **lead qualification** and **Cal.com booking alerts**. Zero hardcoded secrets — credentials and destination URLs use `$env` variables so you can import and run without editing secrets into the JSON.
 
 ---
 
-## Free Starter Workflow Included in This Repo
+## Two Free Starter Workflows
 
 | File | Nodes | What It Does | Requirements |
 |---|---:|---|---|
 | [`free-starter/webhook-to-openai-lead-scorer.json`](free-starter/webhook-to-openai-lead-scorer.json) | 5 | Receives inbound form/webhook leads, normalizes fields, scores 0–100 with OpenAI JSON mode (`hot` / `warm` / `cold`), and returns structured routing JSON | n8n (Cloud or Self-Hosted) + `OPENAI_API_KEY` |
+| [`free-starter/calcom-booking-webhook-notifier.json`](free-starter/calcom-booking-webhook-notifier.json) | 5 | Receives a Cal.com booking webhook, normalizes the guest and slot, formats a readable summary, forwards a confirmation/alert payload, and responds to Cal.com | n8n + `BOOKING_ALERT_WEBHOOK_URL` |
 
-### Architecture
+### 1) Lead scorer
 
 ```mermaid
 flowchart LR
@@ -20,18 +21,30 @@ flowchart LR
     D --> E[Respond to Webhook<br/>Structured JSON]
 ```
 
+### 2) Cal.com booking notifier
+
+```mermaid
+flowchart LR
+    A[Cal.com Booking Webhook<br/>POST /masar-calcom-booking] --> B[Normalize Guest & Slot]
+    B --> C[Format Summary]
+    C --> D[Send Confirmation/Alert Webhook<br/>BOOKING_ALERT_WEBHOOK_URL]
+    D --> E[Respond to Webhook]
+```
+
+The booking starter accepts the usual Cal.com envelope (`triggerEvent` + `payload.attendees`, `startTime`, `endTime`) and also a flatter test payload. It does not call Cal.com's API and does not store a Cal.com API key.
+
 ---
 
 ## 3-Minute Quick Start
 
-1. **Import the JSON into n8n:**
+1. **Import a JSON file into n8n:**
    - Open your n8n workspace -> **Workflows** -> **Add Workflow** -> top-right menu (**...**) -> **Import from File**.
-   - Select `free-starter/webhook-to-openai-lead-scorer.json`.
-2. **Set Environment Variables (Zero Hardcoded Secrets):**
-   - `OPENAI_API_KEY` — your OpenAI API key
+   - Select one of the two files in `free-starter/`.
+2. **Set environment variables (zero hardcoded secrets):**
+   - `OPENAI_API_KEY` — required only for the lead scorer
    - `OPENAI_MODEL` *(optional)* — defaults to `gpt-4o-mini`
-3. **Test with `curl`:**
-   Click **Test Workflow** in n8n and send a sample lead:
+   - `BOOKING_ALERT_WEBHOOK_URL` — required only for the booking notifier; any HTTPS endpoint that accepts a JSON POST (Slack incoming webhook, Telegram bot relay, Make, or another n8n webhook)
+3. **Test the lead scorer:**
 
 ```bash
 curl -X POST https://YOUR-N8N-HOST/webhook-test/masar-lead-scorer \
@@ -45,11 +58,33 @@ curl -X POST https://YOUR-N8N-HOST/webhook-test/masar-lead-scorer \
   }'
 ```
 
+4. **Test the Cal.com booking notifier:**
+
+```bash
+curl -X POST https://YOUR-N8N-HOST/webhook-test/masar-calcom-booking \
+  -H "Content-Type: application/json" \
+  -d '{
+    "triggerEvent": "BOOKING_CREATED",
+    "payload": {
+      "title": "Intro call",
+      "uid": "bk_123",
+      "startTime": "2026-12-26T10:00:00Z",
+      "endTime": "2026-12-26T10:30:00Z",
+      "location": "https://meet.example.com/abc",
+      "attendees": [
+        { "name": "Noura Ali", "email": "noura@example.com", "timeZone": "Asia/Riyadh" }
+      ]
+    }
+  }'
+```
+
+In Cal.com, point the booking webhook (`BOOKING_CREATED`) at your production n8n URL for path `masar-calcom-booking` after you activate the workflow.
+
 ---
 
 ## Need the Full 3-Workflow Production Pack? (32 Nodes — $19 Instant Download)
 
-If you want the complete, client-ready automation suite beyond the free 5-node starter, grab the **Masar n8n AI Blueprints Pack** — 3 full production workflows (`32` nodes total) + bilingual Arabic/English setup & handoff guide:
+If you want the complete, client-ready automation suite beyond these two free 5-node starters, grab the **Masar n8n AI Blueprints Pack** — 3 full production workflows (`32` nodes total) + bilingual Arabic/English setup & handoff guide. Checkout is live on PayPal, with instant download after payment.
 
 1. **AI Lead Qualification + HubSpot CRM Sync (`10` nodes):** AI scoring (0–100), HubSpot contact & deal upsert, instant hot-lead sales alerts, and automated nurture routing.
 2. **AI Appointment Booking + Cal.com Follow-Up (`14` nodes):** AI intent & slot extraction, Cal.com v2 booking, 24h & 1h reminders, and no-show reschedule flow.
@@ -69,11 +104,17 @@ Prefer a custom deployment tailored to your CRM, calendar, website, or WhatsApp?
 
 ---
 
-## العربية — قالب n8n مجاني لتأهيل العملاء بالذكاء الاصطناعي
+## العربية — قالبان مجانيان لـ n8n
 
-يحتوي هذا المستودع على قالب **n8n** مجاني وجاهز للاستيراد (`free-starter/webhook-to-openai-lead-scorer.json` — 5 عقد) يستقبل بيانات العملاء عبر Webhook، يقيّمهم بالذكاء الاصطناعي من 0 إلى 100 (`hot` / `warm` / `cold`) باستخدام متغير البيئة `OPENAI_API_KEY` بدون أي مفاتيح ثابتة.
+يحتوي هذا المستودع على قالبين مجانيين جاهزين للاستيراد:
 
-- **للحزمة الإنتاجية الكاملة (3 قوالب، 32 عقدة: HubSpot + Cal.com + فرز الدعم الفني مع دليل تشغيل عربي/إنجليزي — $19 تحميل فوري):** https://masar-automation.pages.dev/pack/
+1. `free-starter/webhook-to-openai-lead-scorer.json` — 5 عقد: يستقبل بيانات العملاء عبر Webhook ويقيّمهم من 0 إلى 100 باستخدام `OPENAI_API_KEY`.
+2. `free-starter/calcom-booking-webhook-notifier.json` — 5 عقد: يستقبل حجز Cal.com، يرتّب بيانات الضيف والموعد، يجهّز ملخصاً، ويرسل تنبيهاً إلى `BOOKING_ALERT_WEBHOOK_URL` ثم يرد على الـ Webhook.
+
+لا توجد مفاتيح ثابتة داخل الملفات.
+
+- **للحزمة الإنتاجية الكاملة (3 قوالب، 32 عقدة — $19 تحميل فوري عبر PayPal):** https://masar-automation.pages.dev/pack/
+- **English pack page:** https://masar-automation.pages.dev/en/pack/
 - **لخدمات الأتمتة المخصصة وبناء شات بوت ذكي 24/7 للموقع وواتساب:** https://masar-automation.pages.dev/
 
 ---
