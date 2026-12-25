@@ -1,0 +1,163 @@
+{
+  "name": "Starter: Webhook to OpenAI AI Lead Scorer (5 Nodes)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "masar-lead-scorer",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "11111111-1111-4111-8111-111111111101",
+      "name": "Incoming Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "masar-starter-lead-scorer"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nconst name = String(body.name ?? '').trim();\nconst email = String(body.email ?? '').trim().toLowerCase();\nconst company = String(body.company ?? '').trim();\nconst budget = String(body.budget ?? 'unspecified').trim();\nconst message = String(body.message ?? '').trim();\nconst emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);\nif (!emailValid || !message) {\n  return [{ json: { valid: false, error: 'Missing valid email or message', lead: { name, email, company, budget, message } } }];\n}\nreturn [{ json: { valid: true, lead: { name, email, company, budget, message } } }];"
+      },
+      "id": "11111111-1111-4111-8111-111111111102",
+      "name": "Validate & Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.OPENAI_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'You are a B2B sales qualification engine. Return strict JSON with keys: score (integer 0-100), tier (hot|warm|cold), intent (string), recommended_action (string), summary (1-2 sentences).' }, { role: 'user', content: JSON.stringify($json.lead) } ] }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "11111111-1111-4111-8111-111111111103",
+      "name": "OpenAI Lead Scorer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Validate & Normalize Lead').first().json.lead;\nconst raw = $input.first().json?.choices?.[0]?.message?.content ?? '{}';\nlet parsed = {};\ntry { parsed = JSON.parse(raw); } catch { parsed = { score: 0, tier: 'cold', intent: 'unknown', recommended_action: 'manual_review', summary: 'Could not parse AI response.' }; }\nconst score = Math.max(0, Math.min(100, Number(parsed.score) || 0));\nconst tier = score >= 75 ? 'hot' : score >= 45 ? 'warm' : 'cold';\nreturn [{ json: { ok: true, lead, qualification: { score, tier, intent: parsed.intent || 'general_inquiry', recommended_action: parsed.recommended_action || (tier === 'hot' ? 'notify_sales_immediately' : 'send_nurture_email'), summary: parsed.summary || '' }, scored_at: new Date().toISOString() } }];"
+      },
+      "id": "11111111-1111-4111-8111-111111111104",
+      "name": "Parse Score & Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "11111111-1111-4111-8111-111111111105",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Incoming Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate & Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Lead Scorer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Lead Scorer": {
+      "main": [
+        [
+          {
+            "node": "Parse Score & Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Score & Route": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "ai-automation"
+    },
+    {
+      "name": "lead-qualification"
+    },
+    {
+      "name": "openai"
+    }
+  ]
+}
