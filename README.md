@@ -84,14 +84,14 @@ In Cal.com, point the booking webhook (`BOOKING_CREATED`) at your production n8n
 
 ## Need the Full 3-Workflow Production Pack? (32 Nodes — $19 Instant Download)
 
-If you want the complete, client-ready automation suite beyond these two free 5-node starters, grab the **Masar n8n AI Blueprints Pack** — 3 full production workflows (`32` nodes total) + bilingual Arabic/English setup & handoff guide. Checkout is live on PayPal, with instant download after payment.
+If you want the complete, client-ready automation suite beyond these two free 5-node starters, grab the **Masar n8n AI Blueprints Pack** — 3 full production workflows (`32` nodes total) + bilingual Arabic/English setup & handoff guide. Checkout is live on Gumroad, with instant download after payment.
 
 1. **AI Lead Qualification + HubSpot CRM Sync (`10` nodes):** AI scoring (0–100), HubSpot contact & deal upsert, instant hot-lead sales alerts, and automated nurture routing.
 2. **AI Appointment Booking + Cal.com Follow-Up (`14` nodes):** AI intent & slot extraction, Cal.com v2 booking, 24h & 1h reminders, and no-show reschedule flow.
 3. **AI Support Email Triage & Escalation (`8` nodes):** Grounded FAQ auto-replies with confidence gating (`>= 0.85`), human escalation alerts, and helpdesk ticket logging.
 
-- **Get the Full Pack (English — $19):** https://masar-automation.pages.dev/en/pack/
-- **احصل على الحزمة الكاملة (العربية — $19):** https://masar-automation.pages.dev/pack/
+- **Get the Full Pack (English — $19):** https://saeedalqhtani.gumroad.com/l/masar-n8n-blueprints?utm_source=github&utm_medium=readme
+- **احصل على الحزمة الكاملة (العربية — $19):** https://saeedalqhtani.gumroad.com/l/masar-n8n-blueprints?utm_source=github&utm_medium=readme
 
 ---
 
@@ -113,8 +113,8 @@ Prefer a custom deployment tailored to your CRM, calendar, website, or WhatsApp?
 
 لا توجد مفاتيح ثابتة داخل الملفات.
 
-- **للحزمة الإنتاجية الكاملة (3 قوالب، 32 عقدة — $19 تحميل فوري عبر PayPal):** https://masar-automation.pages.dev/pack/
-- **English pack page:** https://masar-automation.pages.dev/en/pack/
+- **للحزمة الإنتاجية الكاملة (3 قوالب، 32 عقدة — $19 تحميل فوري عبر Gumroad):** https://saeedalqhtani.gumroad.com/l/masar-n8n-blueprints?utm_source=github&utm_medium=readme
+- **English pack page:** https://saeedalqhtani.gumroad.com/l/masar-n8n-blueprints?utm_source=github&utm_medium=readme
 - **لخدمات الأتمتة المخصصة وبناء شات بوت ذكي 24/7 للموقع وواتساب:** https://masar-automation.pages.dev/
 
 ---
